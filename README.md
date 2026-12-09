@@ -591,14 +591,4 @@ run the three test commands before opening a pull request.
 
 ## 📄 License
 
-MIT. See [LICENSE](LICENSE).
-
-The dictionaries are sample content shipped with the package and are also MIT.
-
----
-
-<div align="center">
-
-Made with care for sites that cannot call an API. 🌍
-
-</div>
+MIT License — Built by [David Medel](https://davidmedel.es) ([Medel Platforms](https://medel.es)).
