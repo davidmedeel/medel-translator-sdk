@@ -1,0 +1,122 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+$autoloadCandidates = [
+    __DIR__ . '/../vendor/autoload.php',
+    __DIR__ . '/../../../autoload.php',
+];
+
+$loaded = false;
+foreach ($autoloadCandidates as $candidate) {
+    if (is_file($candidate)) {
+        require $candidate;
+        $loaded = true;
+        break;
+    }
+}
+
+if (!$loaded) {
+    fwrite(STDERR, "Autoloader not found. Run 'composer install' or 'composer dump-autoload' first.\n");
+    exit(1);
+}
+
+use Medel\Translator\Translator;
+
+$options = getopt('', ['to:', 'from:', 'file:', 'json:', 'attrs', 'detect', 'languages', 'help']);
+
+if (isset($options['help'])) {
+    echo <<<HELP
+medel-translate - Offline translation CLI (no API keys, no network)
+
+Usage:
+  medel-translate --to=<lang> [--from=<lang>] [--attrs] "Text or HTML"
+  medel-translate --to=<lang> [--from=<lang>] [--attrs] --file=<path>
+  medel-translate --to=<lang> [--from=<lang>] --json=<path>
+  medel-translate --detect "Text to inspect"
+  medel-translate --languages
+
+Options:
+  --to=<lang>     Target language code (en, es, de, fr, it, pt, nl, pl, tr, ru, ar, ja, ko, zh)
+  --from=<lang>   Source language code (auto-detected if omitted)
+  --file=<path>   Read text or HTML from a file
+  --json=<path>   Read a JSON file and translate all string values recursively
+  --attrs         Also translate HTML attributes (alt, placeholder, title, aria-label)
+  --detect        Detect the source language and exit
+  --languages     List all supported languages and exit
+  --help          Show this help message
+
+HELP;
+    exit(0);
+}
+
+$translator = new Translator();
+
+if (isset($options['languages'])) {
+    echo implode(', ', $translator->availableLanguages()) . PHP_EOL;
+    exit(0);
+}
+
+$positional = [];
+$skipNext = false;
+for ($i = 1; $i < $argc; $i++) {
+    $arg = (string) $argv[$i];
+    if (strpos($arg, '--') === 0) {
+        continue;
+    }
+    $positional[] = $arg;
+}
+
+if (isset($options['detect'])) {
+    $input = $positional !== [] ? implode(' ', $positional) : (string) stream_get_contents(STDIN);
+    $detected = $translator->detectLanguage($input);
+    echo ($detected ?? 'unknown') . PHP_EOL;
+    exit($detected === null ? 1 : 0);
+}
+
+$to = isset($options['to']) ? trim((string) $options['to']) : '';
+if ($to === '') {
+    fwrite(STDERR, "Error: --to=<lang> is required. Run --help for usage.\n");
+    exit(1);
+}
+
+$from = isset($options['from']) ? trim((string) $options['from']) : null;
+$callOptions = [];
+if (isset($options['attrs'])) {
+    $callOptions['translate_attributes'] = true;
+}
+
+if (isset($options['json'])) {
+    $path = (string) $options['json'];
+    $raw = @file_get_contents($path);
+    if ($raw === false) {
+        fwrite(STDERR, "Error: cannot read file '$path'.\n");
+        exit(1);
+    }
+
+    $decoded = json_decode($raw, true);
+    if (!is_array($decoded)) {
+        fwrite(STDERR, "Error: invalid JSON in '$path'.\n");
+        exit(1);
+    }
+
+    $translated = $translator->translateBatch($decoded, $to, $from, $callOptions);
+    echo json_encode($translated, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . PHP_EOL;
+    exit(0);
+}
+
+if (isset($options['file'])) {
+    $path = (string) $options['file'];
+    $input = @file_get_contents($path);
+    if ($input === false) {
+        fwrite(STDERR, "Error: cannot read file '$path'.\n");
+        exit(1);
+    }
+} elseif ($positional !== []) {
+    $input = implode(' ', $positional);
+} else {
+    $input = (string) stream_get_contents(STDIN);
+}
+
+echo $translator->translate($input, $to, $from, $callOptions) . PHP_EOL;

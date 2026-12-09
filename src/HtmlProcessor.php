@@ -34,6 +34,14 @@ final class HtmlProcessor
         'math',
     ];
 
+    /** Default attributes translated when `translate_attributes => true`. */
+    public const DEFAULT_TRANSLATABLE_ATTRIBUTES = [
+        'alt',
+        'placeholder',
+        'title',
+        'aria-label',
+    ];
+
     /** Elements that never have a closing tag. */
     private const VOID_TAGS = [
         'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input',
@@ -297,6 +305,91 @@ final class HtmlProcessor
 
             $cursor = $node['end'];
             $this->nodeCount++;
+        }
+
+        return $out . substr($html, $cursor);
+    }
+
+    /**
+     * Translates selected HTML attributes (such as alt, placeholder, title, aria-label)
+     * across opening tags outside skipped regions while keeping every other byte intact.
+     *
+     * @param callable(string):string $translator
+     * @param array<int,string>       $attributes
+     */
+    public function translateAttributes(string $html, callable $translator, array $attributes): string
+    {
+        $names = [];
+        foreach ($attributes as $attr) {
+            $attr = self::lower(trim((string) $attr));
+            if ($attr !== '') {
+                $names[$attr] = true;
+            }
+        }
+
+        if ($names === [] || strpos($html, '<') === false) {
+            return $html;
+        }
+
+        $protected = $this->skippedRegions($html);
+        $length = strlen($html);
+        $cursor = 0;
+        $out = '';
+
+        $attrList = implode('|', array_map(static function (string $name): string {
+            return preg_quote($name, '/');
+        }, array_keys($names)));
+        $attrPattern = '/(\s(?:' . $attrList . ')\s*=\s*)(["\'])(.*?)\2/is';
+
+        while ($cursor < $length) {
+            $next = strpos($html, '<', $cursor);
+            if ($next === false) {
+                break;
+            }
+
+            if (!preg_match(self::TAG_PATTERN, $html, $match, 0, $next)) {
+                $out .= substr($html, $cursor, ($next + 1) - $cursor);
+                $cursor = $next + 1;
+                continue;
+            }
+
+            $tag = $match[0];
+            $tagEnd = $next + strlen($tag);
+            $out .= substr($html, $cursor, $next - $cursor);
+
+            $insideSkipped = false;
+            foreach ($protected as $region) {
+                if ($next >= $region[0] && $next < $region[1]) {
+                    $insideSkipped = true;
+                    break;
+                }
+            }
+
+            $isOpening = strpos($tag, '</') !== 0 && strpos($tag, '<!') !== 0 && strpos($tag, '<?') !== 0;
+            if (!$insideSkipped && $isOpening) {
+                $tag = (string) preg_replace_callback(
+                    $attrPattern,
+                    static function (array $m) use ($translator): string {
+                        $value = $m[3];
+                        if (trim($value) === '') {
+                            return $m[0];
+                        }
+
+                        $entityMap = [];
+                        $masked = Text::maskEntities($value, $entityMap);
+                        $translated = Text::unmaskEntities((string) $translator($masked), $entityMap);
+
+                        $quote = $m[2];
+                        $translated = str_replace($quote, $quote === '"' ? '&quot;' : '&#039;', $translated);
+
+                        return $m[1] . $quote . $translated . $quote;
+                    },
+                    $tag
+                );
+            }
+
+            $out .= $tag;
+            $cursor = $tagEnd;
         }
 
         return $out . substr($html, $cursor);

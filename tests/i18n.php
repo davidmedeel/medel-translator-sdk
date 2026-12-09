@@ -39,15 +39,20 @@ function checkScript(string $value, string $expected): bool
     };
 
     $hasCjk = preg_match('/[\x{3040}-\x{30FF}\x{4E00}-\x{9FFF}]/u', $value) === 1;
+    $hasHangul = preg_match('/[\x{AC00}-\x{D7AF}\x{1100}-\x{11FF}]/u', $value) === 1;
     $hasArabic = preg_match('/[\x{0600}-\x{06FF}]/u', $value) === 1;
     $hasCyrillic = preg_match('/[\x{0400}-\x{04FF}]/u', $value) === 1;
 
     if ($expected === 'latin') {
-        return !$hasCjk && !$hasArabic && !$hasCyrillic;
+        return !$hasCjk && !$hasHangul && !$hasArabic && !$hasCyrillic;
     }
 
     if ($expected === 'cjk') {
         return $hasCjk || $latinOnly($value);
+    }
+
+    if ($expected === 'hangul') {
+        return $hasHangul || $latinOnly($value);
     }
 
     if ($expected === 'arabic') {
@@ -78,7 +83,8 @@ function isVerbatim(string $text): bool
 /** Script every language is written in. */
 $scripts = [
     'en' => 'latin', 'es' => 'latin', 'de' => 'latin', 'fr' => 'latin', 'it' => 'latin', 'pt' => 'latin',
-    'ja' => 'cjk', 'ar' => 'arabic', 'ru' => 'cyrillic',
+    'nl' => 'latin', 'pl' => 'latin', 'tr' => 'latin',
+    'ja' => 'cjk', 'zh' => 'cjk', 'ko' => 'hangul', 'ar' => 'arabic', 'ru' => 'cyrillic',
 ];
 
 /**

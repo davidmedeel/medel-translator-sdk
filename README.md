@@ -2,9 +2,14 @@
 
 # 🌍 medel/translator
 
-**Offline, dependency-free translation engine for PHP — text and HTML.**
+**Offline, dependency-free translation engine for PHP — text, HTML, attributes and JSON.**
 
 Deterministic. No API keys. No network. No telemetry.
+
+[![CI](https://github.com/davidmedeel/medel-translator-sdk/actions/workflows/ci.yml/badge.svg)](https://github.com/davidmedeel/medel-translator-sdk/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![PHP](https://img.shields.io/badge/PHP-7.4%2B-777BB4.svg)](https://www.php.net/)
+[![Languages](https://img.shields.io/badge/Languages-14%20(182%20pairs)-10b981.svg)](#-supported-languages)
 
 </div>
 
@@ -72,7 +77,7 @@ composer test:i18n   # tells you exactly how much of each page is covered
 | 🔌 **No API keys** | Nothing to leak, nothing to pay for, no vendor to depend on |
 | 🧩 **Markup is untouchable** | Tags, attributes, `href`, `&nbsp;`, `&zwj;` and emoji sequences survive byte for byte |
 | 🧪 **Deterministic** | Same input, same output, always. Ideal for tests and CI |
-| 🌍 **Nine languages, 72 pairs** | English works as the hub, so adding a language unlocks 10 pairs at once |
+| 🌍 **14 languages, 182 pairs** | English works as the hub, so adding a language unlocks 26 pairs at once |
 | 🗄️ **Local cache** | SQLite with WAL, falling back to JSON and then memory |
 | 🪶 **10 MB** | Peak memory for the whole engine, dictionaries included |
 | ⚡ **~0.2 ms** | Per short string, and microseconds when the cache is warm |
@@ -106,6 +111,11 @@ autoload PSR-4.
 | `it` | Italian | Italiano | Source and target |
 | `pt` | Portuguese | Português | Source and target |
 | `ja` | Japanese | 日本語 | Source and target |
+| `zh` | Chinese (Simplified) | 简体中文 | Source and target |
+| `ko` | Korean | 한국어 | Source and target |
+| `nl` | Dutch | Nederlands | Source and target |
+| `pl` | Polish | Polski | Source and target |
+| `tr` | Turkish | Türkçe | Source and target |
 | `ar` | Arabic | العربية | Source and target (RTL) |
 | `ru` | Russian | Русский | Source and target |
 
@@ -442,6 +452,33 @@ composer test:i18n                          # data integrity + quality gates
 
 ---
 
+### 🏷️ Translating HTML attributes
+
+By default, HTML attributes stay untouched. Enable `translate_attributes` (or pass an explicit attribute list) to translate form placeholders, image `alt` texts, `title` tooltips and `aria-label` values:
+
+```php
+echo $translator->translate(
+    '<input type="search" placeholder="Search"><button title="Save">Save</button>',
+    'es',
+    'en',
+    ['translate_attributes' => true]
+);
+// <input type="search" placeholder="Buscar"><button title="Guardar">Guardar</button>
+```
+
+### 🖥️ Command-line interface (`medel-translate`)
+
+Translate strings, HTML files or nested JSON localization files directly from your terminal:
+
+```bash
+vendor/bin/medel-translate --to=zh --from=en "Hello world"
+vendor/bin/medel-translate --to=es --from=en --attrs --file=page.html
+vendor/bin/medel-translate --to=fr --from=en --json=messages.json
+vendor/bin/medel-translate --languages
+```
+
+---
+
 ## 🧪 Tests
 
 No PHPUnit required, everything runs offline:
@@ -531,7 +568,7 @@ Only outside `<code>` and `<pre>`.
 ## 🤝 Contributing
 
 ```bash
-git clone https://github.com/davidmedeel/translator.git
+git clone https://github.com/davidmedeel/medel-translator-sdk.git
 cd translator
 composer install
 composer test

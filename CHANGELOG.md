@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-09
+
+### Added
+- 5 new languages (`zh` Chinese Simplified, `ko` Korean, `nl` Dutch, `pl` Polish, `tr` Turkish) with direct and reverse English dictionaries, bringing the SDK to **14 languages / 182 pairs**.
+- Opt-in HTML attribute translation via `translate_attributes` (`alt`, `placeholder`, `title`, `aria-label`, or custom attribute lists) in `HtmlProcessor` and `Translator`.
+- Zero-dependency CLI binary `bin/medel-translate` for translating text, HTML files, JSON files, and inspecting supported languages.
+
+### Changed
+- Updated repository metadata, documentation links and badges to `davidmedeel/medel-translator-sdk`.
+
 ## [1.0.0] - 2026-10-02
 
 ### 🎉 First public release
@@ -76,5 +86,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - No telemetry, no analytics, no external requests of any kind. A test greps
   `src/` for `curl`, `fsockopen`, `stream_context_create` and friends.
 
-[Unreleased]: https://github.com/davidmedeel/translator/compare/v1.0.0...HEAD
-[1.0.0]: https://github.com/davidmedeel/translator/releases/tag/v1.0.0
+[Unreleased]: https://github.com/davidmedeel/medel-translator-sdk/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/davidmedeel/medel-translator-sdk/releases/tag/v1.2.0
+[1.0.0]: https://github.com/davidmedeel/medel-translator-sdk/releases/tag/v1.0.0

@@ -6,7 +6,7 @@ workflow is simple too.
 ## 🧰 Setup
 
 ```bash
-git clone https://github.com/davidmedeel/translator.git
+git clone https://github.com/davidmedeel/medel-translator-sdk.git
 cd translator
 composer install
 composer test

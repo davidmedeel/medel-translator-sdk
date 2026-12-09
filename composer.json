@@ -13,18 +13,21 @@
         "dictionary",
         "localization"
     ],
-    "homepage": "https://github.com/davidmedeel/translator",
+    "homepage": "https://github.com/davidmedeel/medel-translator-sdk",
     "license": "MIT",
     "authors": [
         {
-            "name": "Medel",
-            "homepage": "https://github.com/medel"
+            "name": "David Medel",
+            "homepage": "https://github.com/davidmedeel"
         }
     ],
     "support": {
-        "issues": "https://github.com/davidmedeel/translator/issues",
-        "source": "https://github.com/davidmedeel/translator"
+        "issues": "https://github.com/davidmedeel/medel-translator-sdk/issues",
+        "source": "https://github.com/davidmedeel/medel-translator-sdk"
     },
+    "bin": [
+        "bin/medel-translate"
+    ],
     "require": {
         "php": ">=7.4",
         "ext-json": "*",

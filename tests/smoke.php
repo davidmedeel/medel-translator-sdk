@@ -384,7 +384,7 @@ $t->false('has() rejects unknown', $translator->has('qwerty zxcvb', 'es', 'en'))
 
 $t->group('Every language combination');
 
-$shipped = ['es', 'en', 'de', 'fr', 'it', 'pt', 'ja', 'ar', 'ru'];
+$shipped = ['es', 'en', 'de', 'fr', 'it', 'pt', 'ja', 'ar', 'ru', 'zh', 'ko', 'nl', 'pl', 'tr'];
 $matrix = $translator->combinationMatrix();
 
 foreach ($shipped as $language) {
@@ -406,17 +406,22 @@ foreach ($shipped as $from) {
 }
 
 $t->is('every ordered pair is reachable', $checked, $reachable);
-$t->is('nine languages x eight targets', 72, $checked);
+$t->is('fourteen languages x thirteen targets', 182, $checked);
 
-$t->is('matrix shape', 9, count($matrix));
+$t->is('matrix shape', 14, count($matrix));
 $t->true('matrix marks direct tables', ($matrix['es']['en'] ?? 0) === 1);
 $t->true('matrix marks pivoted pairs', ($matrix['es']['fr'] ?? 0) === 2);
 $t->true('matrix reaches Japanese', ($matrix['es']['ja'] ?? 0) === 2);
 $t->true('matrix reaches Arabic', ($matrix['es']['ar'] ?? 0) === 2);
 $t->true('matrix reaches Russian', ($matrix['es']['ru'] ?? 0) === 2);
-$t->false('matrix omits unknown languages', isset($matrix['zh']));
+$t->true('matrix reaches Chinese', ($matrix['es']['zh'] ?? 0) === 2);
+$t->true('matrix reaches Korean', ($matrix['es']['ko'] ?? 0) === 2);
+$t->true('matrix reaches Dutch', ($matrix['es']['nl'] ?? 0) === 2);
+$t->true('matrix reaches Polish', ($matrix['es']['pl'] ?? 0) === 2);
+$t->true('matrix reaches Turkish', ($matrix['es']['tr'] ?? 0) === 2);
+$t->false('matrix omits unknown languages', isset($matrix['sv']));
 $t->true('languagesFor() lists the targets', in_array('pt', $translator->languagesFor('es'), true));
-$t->is('languagesFor() on unsupported language', [], $translator->languagesFor('zh'));
+$t->is('languagesFor() on unsupported language', [], $translator->languagesFor('sv'));
 $realTranslations = [
     ['es', 'en', 'Hola mundo', 'Hello world'],
     ['en', 'es', 'Hello world', 'Hola mundo'],
@@ -429,6 +434,11 @@ $realTranslations = [
     ['it', 'pt', 'Ciao mondo', 'Olá mundo'],
     ['pt', 'es', 'Olá mundo', 'Hola mundo'],
     ['de', 'it', 'Hallo Welt', 'Ciao mondo'],
+    ['en', 'zh', 'Hello world', '你好世界'],
+    ['en', 'ko', 'Hello world', '안녕하세요 세계'],
+    ['en', 'nl', 'Hello world', 'Hallo wereld'],
+    ['en', 'pl', 'Hello world', 'Witaj świecie'],
+    ['en', 'tr', 'Hello world', 'Merhaba dünya'],
 ];
 
 foreach ($realTranslations as $case) {
@@ -777,6 +787,27 @@ $t->is('apostrophe inside a phrase', "Colori dell'interfaccia", $joiner->transla
 // The folder /docs stays as it is: it is a path, not the word "docs".
 $t->is('a path is never translated', '/docs', $pageTranslator->translate('/docs', 'de', 'es'));
 $t->is('a file name is never translated', 'config.php', $pageTranslator->translate('config.php', 'de', 'es'));
+/* --------------------------------------------------- HTML attribute pass */
+
+$t->group('HTML attribute translation');
+
+$formHtml = '<form><input type="search" placeholder="Search" aria-label="Search"><button title="Save">Save</button></form>';
+$t->is(
+    'attributes are untouched by default',
+    '<form><input type="search" placeholder="Search" aria-label="Search"><button title="Save">Guardar</button></form>',
+    $translator->translate($formHtml, 'es', 'en')
+);
+$t->is(
+    'translate_attributes => true translates placeholder, aria-label, title',
+    '<form><input type="search" placeholder="Buscar" aria-label="Buscar"><button title="Guardar">Guardar</button></form>',
+    $translator->translate($formHtml, 'es', 'en', ['translate_attributes' => true])
+);
+$t->is(
+    'translate_attributes accepts custom list',
+    '<form><input type="search" placeholder="Buscar" aria-label="Search"><button title="Save">Guardar</button></form>',
+    $translator->translate($formHtml, 'es', 'en', ['translate_attributes' => ['placeholder']])
+);
+
 /* -------------------------------------------------------------- guarantees */
 
 $t->group('Offline guarantees');

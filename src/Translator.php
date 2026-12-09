@@ -145,6 +145,7 @@ final class Translator
             $options['placeholder'] ?? '__NOTRANSLATE_%d__',
             $options['skip_tags'] ?? HtmlProcessor::DEFAULT_SKIP_TAGS,
             !empty($options['translate_skipped_tags']),
+            $options['translate_attributes'] ?? false,
             $this->emptyParagraphs,
         ]));
     }
@@ -277,6 +278,29 @@ final class Translator
             },
             $nodeOptions
         );
+
+        $translateAttrs = $this->option('translate_attributes', $options, $this->defaults['translate_attributes'] ?? false);
+        if ($translateAttrs === true) {
+            $translateAttrs = HtmlProcessor::DEFAULT_TRANSLATABLE_ATTRIBUTES;
+        }
+        if (is_array($translateAttrs) && $translateAttrs !== []) {
+            $html = $this->html->translateAttributes(
+                $html,
+                function (string $attrValue) use ($sourceLanguage, $to, $options, &$segments, &$matchedSegments, &$route): string {
+                    $attrResult = $this->translateFragment($attrValue, $sourceLanguage, $to, $options);
+                    $segments++;
+                    if ($attrResult->matched()) {
+                        $matchedSegments++;
+                    }
+                    if ($route === []) {
+                        $route = $attrResult->route();
+                    }
+
+                    return $attrResult->text();
+                },
+                $translateAttrs
+            );
+        }
 
         $coverage = $segments > 0 ? $matchedSegments / $segments : 0.0;
 
@@ -827,7 +851,7 @@ final class Translator
 
         // Every option that can change the OUTPUT must be part of the key.
         $perCall = [];
-        foreach (['html', 'min_coverage', 'empty_paragraphs', 'skip_tags', 'translate_skipped_tags', 'detect_source', 'exact_only', 'keep', 'pivot_fallback'] as $optionKey) {
+        foreach (['html', 'min_coverage', 'empty_paragraphs', 'skip_tags', 'translate_skipped_tags', 'translate_attributes', 'detect_source', 'exact_only', 'keep', 'pivot_fallback'] as $optionKey) {
             if (array_key_exists($optionKey, $options)) {
                 $perCall[] = $optionKey . '=' . json_encode($options[$optionKey]);
             }
