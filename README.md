@@ -18,8 +18,9 @@ Deterministic. No API keys. No network. No telemetry.
 ## 🔍 What is this
 
 A translation engine for WordPress plugins, SaaS dashboards and static sites that
-**cannot call an external API**. It ships with dictionaries for nine languages
-and translates text and HTML fragments **without ever touching your markup**.
+**cannot call an external API**. It ships with dictionaries for **14 languages (182 pairs)**,
+a zero-dependency CLI (`medel-translate`), and translates text, HTML fragments and
+optional HTML attributes **without ever touching your markup**.
 
 ```php
 use Medel\Translator\Translator;
@@ -123,25 +124,15 @@ Regional variants are accepted (`es-MX` → `es`, `pt-BR` → `pt`, `jpn` → `j
 
 ### 🧮 Combination matrix
 
-```
-        de   en   es   fr   it   ja   pt   ru
-  de     -    2    1    2    2    2    2    2
-  en     1    -    1    1    1    1    1    1
-  es     2    1    -    2    2    2    2    2
-  fr     2    1    2    -    2    2    2    2
-  it     2    1    2    2    -    2    2    2
-  ja     2    1    2    2    2    -    2    2
-  pt     2    1    2    2    2    2    -    2
-  ru     2    1    2    2    2    2    2    -
-
-1 = direct dictionary   2 = two legs through the English hub
-```
+Every one of the **14 languages** (`ar`, `de`, `en`, `es`, `fr`, `it`, `ja`, `ko`, `nl`, `pl`, `pt`, `ru`, `tr`, `zh`) reaches every other language (**182 ordered pairs**):
+- **Direct (`1` leg):** `en ↔ *` (all 13 languages) and `es ↔ de`.
+- **Pivoted (`2` legs via English):** any other pair (e.g. `es → en → zh`, `fr → en → ko`).
 
 ```php
 $matrix = $translator->combinationMatrix();   // what to enable in a language picker
 $targets = array_keys($matrix['es'] ?? []);
-$translator->languagesFor('es');              // ['de','en','fr','it','ja','pt','ru']
-$translator->isTranslatable('es', 'ja');      // true
+$translator->languagesFor('es');              // ['ar','de','en','fr','it','ja','ko','nl','pl','pt','ru','tr','zh']
+$translator->isTranslatable('es', 'zh');      // true
 ```
 
 ### 🈯 Right to left languages
@@ -216,7 +207,7 @@ $translator->translate($html, 'de', 'es', ['keep' => ['Pexels']]);
 > A brand made of several words **must** be in one of these lists. The `keep`
 > list is consulted token by token, so `Platforms` on its own would be looked up
 > and turned into `Bahnsteige` in German. Multi word entries are masked, which is
-> why `Medel Platforms` comes back untouched in all nine languages.
+> why `Medel Platforms` comes back untouched in all 14 languages.
 
 ---
 
@@ -362,6 +353,7 @@ composer benchmark
 | `empty_paragraphs` | `'keep'` | `'br'`, `'remove'` or `'keep'` for `<p>&nbsp;</p>` |
 | `skip_tags` | `code`, `pre`, `kbd`, `samp`, `var`, `script`, `style` | Tags never translated |
 | `translate_skipped_tags` | `false` | Translate `<code>` and `<pre>` too |
+| `translate_attributes` | `false` | `true` (`alt`, `placeholder`, `title`, `aria-label`) or custom attribute list |
 | `detect_source` | `true` | Allow calling without `from` |
 | `exact_only` | `false` | Only exact phrase hits, no token guessing |
 | `on_miss` | `null` | `'keep'` or a `callable(string $text, $from, $to)` |
